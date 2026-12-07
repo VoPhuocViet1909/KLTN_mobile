@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { MY_HEALTH_RISKS_QUERY_KEY } from '@/api/insights'
 import { sumAlerts, useTodaySummary } from '@/api/stats'
 import { useAuth } from '@/auth/context'
+import { HealthChatCard } from '@/components/HealthChatCard'
 import { HealthRiskCard } from '@/components/HealthRiskCard'
 import { Screen } from '@/components/Screen'
 import { StatusBadge } from '@/components/StatusBadge'
@@ -54,6 +55,8 @@ export default function TodayScreen() {
       </Card>
 
       <HealthRiskCard />
+
+      <HealthChatCard />
 
       <Card>
         <SectionTitle>Số liệu hôm nay</SectionTitle>

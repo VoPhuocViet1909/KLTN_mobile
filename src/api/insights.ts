@@ -1,5 +1,7 @@
 // Dựa trên GIT_frontend/src/lib/api/insights.ts (nhánh feat/health-risk-page), giữ đồng bộ khi web đổi.
 import { useQuery } from '@tanstack/react-query'
+import type { ChatRequest, ChatResponse } from '@/lib/chatTypes'
+import { ApiError, toApiError } from '@/lib/errors'
 import { request } from './client'
 
 // health-insight-service – team-sync mục 4.11 (cảnh báo nguy cơ sức khỏe). Mức nguy cơ do LUẬT tính từ bảng tri thức có
@@ -132,4 +134,30 @@ export function useMyHealthRisks(period: Period) {
     queryFn: () => request<MyHealthRisks>({ url: '/insights/me/health-risks', params: { period } }),
     staleTime: 60_000,
   })
+}
+
+// ---------- Chat "Trợ lý sức khỏe" – backend docs/health-insight-chat.md mục 6 ----------
+
+/** `__DEV__` đứng trước để bản phát hành không dùng dữ liệu giả, kể cả khi biến môi trường còn bật. */
+export const CHAT_MOCK = __DEV__ && process.env.EXPO_PUBLIC_CHAT_MOCK === 'true'
+
+/** Server tự dừng gọi mô hình sau 45 giây rồi trả fallback, nên chờ lâu hơn mặc định 15 giây của app. */
+const CHAT_TIMEOUT_MS = 50_000
+
+export async function sendChat(body: ChatRequest): Promise<ChatResponse> {
+  if (__DEV__ && CHAT_MOCK) {
+    // require trong nhánh __DEV__ để bản phát hành không kéo dữ liệu giả vào gói.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { mockChat } = require('./chatMock') as typeof import('./chatMock')
+    return mockChat(body)
+  }
+  const started = Date.now()
+  try {
+    return await request<ChatResponse>({ method: 'POST', url: '/insights/chat', data: body, timeout: CHAT_TIMEOUT_MS })
+  } catch (error) {
+    const failure = toApiError(error)
+    // ApiError không phân biệt quá giờ với mất mạng: không có phản hồi sau đủ thời gian chờ là quá giờ.
+    if (failure.status === 0 && Date.now() - started >= CHAT_TIMEOUT_MS) throw new ApiError(0, { code: 'TIMEOUT' })
+    throw failure
+  }
 }

@@ -63,6 +63,7 @@ function Routes() {
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="member/[userId]" />
             <Stack.Screen name="health-risks" />
+            <Stack.Screen name="health-chat" />
             <Stack.Screen name="org-health-risks" />
             <Stack.Screen name="org-departments" />
           </Stack.Protected>
