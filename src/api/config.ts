@@ -1,6 +1,7 @@
 // Dựa trên GIT_frontend/src/lib/api/config.ts (commit 9d5677d), giữ đồng bộ khi web đổi. Bỏ phần cấu hình tổ chức (mobile chưa dùng).
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
+import { mergeSetting } from '@/lib/chat'
 import { ApiError } from '@/lib/errors'
 import { useRealtimeEvent } from '@/realtime/hooks'
 import { onConnectionChange } from '@/realtime/socket'
@@ -15,10 +16,29 @@ export const CONFIG_QUERY_KEY = ['config', 'me'] as const
 const DETAILS_QUERY_KEY = [...CONFIG_QUERY_KEY, 'details'] as const
 export type ConfigDetails = { version: number; personal: ConfigValues; organization: ConfigValues; effective: ConfigValues }
 
+const getMyConfigDetails = () => request<ConfigDetails>({ url: '/config/me/details' })
+const putMyConfig = (body: ConfigValues, expectedVersion?: number) =>
+  request<ConfigValues>({ method: 'PUT', url: '/config/me', params: { expectedVersion }, data: body })
+
+async function refreshMyConfig(qc: QueryClient, effective: ConfigValues) {
+  qc.setQueryData(CONFIG_QUERY_KEY, effective)
+  await qc.invalidateQueries({ queryKey: DETAILS_QUERY_KEY })
+}
+
 export function useMyConfigDetails() {
   return useQuery({
     queryKey: DETAILS_QUERY_KEY,
-    queryFn: () => request<ConfigDetails>({ url: '/config/me/details' }),
+    queryFn: getMyConfigDetails,
+  })
+}
+
+/** Người dùng đồng ý đề xuất của trợ lý: đọc bản mới nhất, gộp đúng một khóa, ghi lại (làm lại khi 409). */
+export function useApplyProposal() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (proposal: { setting: string; value: number | boolean }) =>
+      mergeSetting(proposal, { details: getMyConfigDetails, put: putMyConfig }),
+    onSuccess: (effective) => refreshMyConfig(qc, effective),
   })
 }
 
@@ -34,16 +54,13 @@ export function useSaveMyConfig() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: ({ body, expectedVersion }: { body: ConfigValues; expectedVersion: number }) =>
-      request<ConfigValues>({ method: 'PUT', url: '/config/me', params: { expectedVersion }, data: body }),
+      putMyConfig(body, expectedVersion),
     onError: (error) => {
       if (error instanceof ApiError && error.code === 'RESOURCE_VERSION_CONFLICT') {
         void qc.invalidateQueries({ queryKey: DETAILS_QUERY_KEY })
       }
     },
-    onSuccess: async (effective) => {
-      qc.setQueryData(CONFIG_QUERY_KEY, effective)
-      await qc.invalidateQueries({ queryKey: DETAILS_QUERY_KEY })
-    },
+    onSuccess: (effective) => refreshMyConfig(qc, effective),
   })
 }
 

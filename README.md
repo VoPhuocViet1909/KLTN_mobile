@@ -44,6 +44,16 @@ backend để có tài khoản thử; **email và mật khẩu demo nằm ở `A
 Kiểm màn Tổ chức với backend thật: `node dev/check-org.mjs`; riêng nguy cơ sức khỏe/báo cáo phòng ban/heatmap tổ chức:
 `ADMIN_EMAIL=... ADMIN_PASSWORD=... node --experimental-strip-types dev/check-org-health.mjs` (cần backend chạy, SYS_ADMIN, python).
 
+## Trợ lý sức khỏe
+
+Mở từ thẻ "Trợ lý sức khỏe" ở tab Hôm nay. Màn này gọi `POST /insights/chat` (backend `docs/health-insight-chat.md` mục 6),
+chờ tối đa 50 giây. Hội thoại chỉ nằm trong state, không ghi xuống máy: rời màn hình là mất. Cài đặt chỉ được ghi khi bấm
+"Đồng ý" trên thẻ đề xuất.
+
+Xem giao diện không cần Gemini: đặt `EXPO_PUBLIC_CHAT_MOCK=true` trong `.env` (chỉ có tác dụng ở bản dev; vẫn phải đăng nhập,
+và nút "Đồng ý" vẫn ghi cấu hình thật). Câu có "đau ngực" ra cảnh báo cấp cứu, "thời tiết" ra từ chối, "dự phòng" ra fallback,
+"nhắc tôi" ra đề xuất, "số liệu" ra số liệu cá nhân, câu khác ra câu trả lời có nguồn.
+
 ## Khôi phục phiên và dữ liệu
 
 Khi mở app với phiên còn lưu nhưng máy chủ chưa phản hồi, màn khôi phục sẽ thử lại khi có kết nối hoặc khi app trở về foreground.
@@ -97,6 +107,8 @@ set ADMIN_EMAIL=...   set ADMIN_PASSWORD=...        (SYS_ADMIN, xem AUTH_SEED_AD
 node dev/check-org.mjs
 ```
 
+Kiểm trích dẫn, lịch sử, đề xuất và gộp cấu hình của Trợ lý sức khỏe: `node --experimental-strip-types dev/check-chat.mjs`.
+
 Kiểm luật debounce thông báo (logic thuần): `node --experimental-strip-types dev/check-notify-rules.mjs`.
 
 Kiểm hồi quy trạng thái quan sát và đăng xuất khi token hết hạn hoặc đang xoay vòng: `node dev/check-mobile-alignment.mjs` (Node 24).
@@ -104,7 +116,7 @@ Kiểm hồi quy trạng thái quan sát và đăng xuất khi token hết hạn
 ## Cấu trúc
 
 ```
-src/app/        route (Expo Router): login, (tabs)/index|history|stats|org|settings, member/[userId]
+src/app/        route (Expo Router): login, (tabs)/index|history|stats|org|settings, health-chat, member/[userId]
 src/api/        axios client (refresh một lần), tokenStore (SecureStore), auth, stats, alerts, config, org, users
 src/realtime/   socket.io, hooks, ObservationProvider (giữ `device-state` qua các tab)
 src/notifications/  thông báo cục bộ: rules (debounce), prefs (SecureStore), NotificationProvider
@@ -119,6 +131,7 @@ File chép từ web ghi nguồn ở dòng đầu (`GIT_frontend`, commit `9d5677
 ## Giới hạn đã biết
 
 - Chưa kiểm trên iPhone/Android thật (chỉ kiểm tĩnh, build bundle và gọi API/Socket.IO bằng script).
+- Trợ lý sức khỏe mới thử trên web với dữ liệu giả và Gateway giả; chưa thử bàn phím, nút gọi 115 trên máy thật và chưa gọi backend thật.
 - Giao diện sáng duy nhất (design system chưa có bảng màu tối được nghiệm thu).
 - Push khi app tắt hẳn chưa có (Expo Go từ SDK 53 không nhận push từ server); xem kế hoạch Prompt 4.
 - Chưa kiểm thông báo, chuyển nền/foreground, cỡ chữ lớn trên máy thật.

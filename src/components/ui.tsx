@@ -149,7 +149,7 @@ const styles = StyleSheet.create({
   },
   buttonPrimary: { backgroundColor: colors.primary },
   buttonOutline: { backgroundColor: colors.background, borderColor: colors.input, borderWidth: 1 },
-  buttonLabel: { fontFamily: fonts.medium, fontSize: 14 },
+  buttonLabel: { fontFamily: fonts.medium, fontSize: 14, flexShrink: 1, textAlign: 'center', paddingVertical: space.sm },
   center: { alignItems: 'center', justifyContent: 'center', gap: space.sm, paddingVertical: space.xl, paddingHorizontal: space.lg },
   centerText: { textAlign: 'center' },
 })
