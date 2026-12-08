@@ -46,12 +46,14 @@ export default function WelcomeScreen() {
               <ArrowRight size={18} color={colors.primaryForeground} />
             </Pressable>
           </Link>
-          <Image
-            accessible
-            accessibilityLabel="Camera đặt bên hông bàn, hướng về người đang ngồi làm việc."
-            source={require('../../assets/welcome/goc-lam-viec.jpg')}
-            style={styles.heroImage}
-          />
+          <View style={styles.heroFrame}>
+            <Image
+              accessible
+              accessibilityLabel="Camera đặt bên hông bàn, hướng về người đang ngồi làm việc."
+              source={require('../../assets/welcome/goc-lam-viec.jpg')}
+              style={styles.heroImage}
+            />
+          </View>
         </View>
 
         <View style={styles.section}>
@@ -103,7 +105,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
   },
   actionLabel: { ...text.bodyStrong, fontFamily: fonts.semibold, color: colors.primaryForeground, flexShrink: 1 },
-  heroImage: { width: '100%', aspectRatio: 1.44, borderRadius: 18, backgroundColor: '#e4d6c3' },
+  heroFrame: { aspectRatio: 1.44, borderRadius: 18, overflow: 'hidden', backgroundColor: '#e4d6c3' },
+  heroImage: { ...StyleSheet.absoluteFill, width: '100%', height: '100%' },
   section: { gap: space.lg, paddingVertical: space.xxl },
   sectionTitle: { ...text.title, letterSpacing: -0.6 },
   feature: {
