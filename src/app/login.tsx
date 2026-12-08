@@ -1,3 +1,4 @@
+import * as Linking from 'expo-linking'
 import { router } from 'expo-router'
 import { ArrowLeft, Eye, EyeOff, TriangleAlert } from 'lucide-react-native'
 import { useRef, useState, type ComponentRef } from 'react'
@@ -12,7 +13,7 @@ import {
   View,
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { API_URL_MISSING } from '@/api/env'
+import { API_URL_MISSING, DASHBOARD_ORIGIN } from '@/api/env'
 import { useAuth } from '@/auth/context'
 import { Button } from '@/components/ui'
 import { MSG_NETWORK, toApiError } from '@/lib/errors'
@@ -51,6 +52,14 @@ export default function LoginScreen() {
       setLoading(false)
     }
     // Đăng nhập xong: route bảo vệ tự chuyển sang tab, màn này bị gỡ nên không cần setLoading(false).
+  }
+
+  async function openAccountPage(path: '/auth/register' | '/auth/forgot') {
+    try {
+      await Linking.openURL(DASHBOARD_ORIGIN + path)
+    } catch {
+      setError('Không mở được Dashboard. Vui lòng thử lại.')
+    }
   }
 
   const message = error ?? notice
@@ -132,6 +141,16 @@ export default function LoginScreen() {
           </View>
 
           <Button label="Đăng nhập" onPress={submit} loading={loading} disabled={!canSubmit} />
+          {DASHBOARD_ORIGIN ? (
+            <View style={styles.accountLinks}>
+              <Pressable accessibilityRole="link" onPress={() => void openAccountPage('/auth/register')} style={styles.back}>
+                <Text style={styles.backLabel}>Tạo tài khoản</Text>
+              </Pressable>
+              <Pressable accessibilityRole="link" onPress={() => void openAccountPage('/auth/forgot')} style={styles.back}>
+                <Text style={styles.backLabel}>Quên mật khẩu?</Text>
+              </Pressable>
+            </View>
+          ) : null}
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -155,6 +174,7 @@ const styles = StyleSheet.create({
   brand: { gap: space.sm },
   brandName: { fontFamily: fonts.bold, fontSize: 32, lineHeight: 40, color: colors.primary },
   form: { gap: space.lg },
+  accountLinks: { flexDirection: 'row', flexWrap: 'wrap', gap: space.lg },
   field: { gap: space.sm - 2 },
   input: {
     minHeight: 48,
