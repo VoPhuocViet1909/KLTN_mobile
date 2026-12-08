@@ -1,4 +1,5 @@
-import { Eye, EyeOff, TriangleAlert } from 'lucide-react-native'
+import { router } from 'expo-router'
+import { ArrowLeft, Eye, EyeOff, TriangleAlert } from 'lucide-react-native'
 import { useRef, useState, type ComponentRef } from 'react'
 import {
   KeyboardAvoidingView,
@@ -59,6 +60,13 @@ export default function LoginScreen() {
       <ScrollView
         contentContainerStyle={[styles.content, { paddingTop: insets.top + space.xxl }]}
         keyboardShouldPersistTaps="handled">
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/welcome'))}
+          style={styles.back}>
+          <ArrowLeft size={18} color={colors.primary} />
+          <Text style={styles.backLabel}>Trang giới thiệu</Text>
+        </Pressable>
         <View style={styles.brand}>
           <Text style={styles.brandName}>KLTN Tư thế</Text>
           <Text style={text.body}>Theo dõi tư thế ngồi và nhận nhắc nhở ngay trên điện thoại.</Text>
@@ -142,6 +150,8 @@ function Banner({ text: message }: { text: string }) {
 const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: colors.surface },
   content: { paddingHorizontal: space.xl, paddingBottom: space.xxl, gap: space.xxl },
+  back: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', minHeight: 44, gap: space.sm },
+  backLabel: { ...text.bodyStrong, color: colors.primary },
   brand: { gap: space.sm },
   brandName: { fontFamily: fonts.bold, fontSize: 32, lineHeight: 40, color: colors.primary },
   form: { gap: space.lg },
