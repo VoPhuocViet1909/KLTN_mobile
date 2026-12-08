@@ -59,7 +59,7 @@ function Routes() {
         </View>
       ) : (
         <Stack screenOptions={{ headerShown: false }}>
-          <Stack.Protected guard={status === 'authenticated'}>
+          <Stack.Protected guard={status === 'authenticated'} redirectTo="/welcome">
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="member/[userId]" />
             <Stack.Screen name="health-risks" />
@@ -67,7 +67,8 @@ function Routes() {
             <Stack.Screen name="org-health-risks" />
             <Stack.Screen name="org-departments" />
           </Stack.Protected>
-          <Stack.Protected guard={status === 'anonymous'}>
+          <Stack.Protected guard={status === 'anonymous'} redirectTo="/">
+            <Stack.Screen name="welcome" />
             <Stack.Screen name="login" />
           </Stack.Protected>
         </Stack>
