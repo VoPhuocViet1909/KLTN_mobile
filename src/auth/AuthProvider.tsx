@@ -116,8 +116,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => sub.remove()
   }, [status])
 
-  const login = useCallback(async (email: string, password: string) => {
-    const res = await authApi.login(email, password)
+  const login = useCallback(async (email: string, password: string, code?: string) => {
+    const res = await authApi.login(email, password, code)
     await tokenStore.setTokens(res)
     const profile = { ...res.user, email }
     await tokenStore.setUser(profile)

@@ -8,7 +8,7 @@ export interface AuthContextValue {
   status: AuthStatus
   /** Lý do cần nói ở màn đăng nhập (hết phiên, tổ chức tạm ngưng). */
   notice: string | null
-  login: (email: string, password: string) => Promise<SessionUser>
+  login: (email: string, password: string, code?: string) => Promise<SessionUser>
   logout: () => Promise<void>
 }
 

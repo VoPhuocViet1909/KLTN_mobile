@@ -23,6 +23,9 @@ import { colors, fonts, radius, space, text } from '@/theme/tokens'
 function loginMessage(err: unknown) {
   const e = toApiError(err)
   if (e.status === 0) return `${MSG_NETWORK}. Kiểm tra Wi-Fi và địa chỉ máy chủ trong file .env.`
+  if (e.code === 'AUTH_MFA_REQUIRED') return 'Nhập mã từ ứng dụng xác thực hoặc mã dự phòng.'
+  if (e.code === 'AUTH_MFA_INVALID') return 'Mã xác thực sai, hết hạn hoặc đã được dùng.'
+  if (e.code === 'AUTH_MFA_RATE_LIMITED') return 'Bạn đã thử nhiều lần. Hãy đợi 5 phút.'
   if (e.code === 'AUTH_INVALID_CREDENTIALS') return 'Email hoặc mật khẩu không đúng, hoặc tài khoản đã bị khóa.'
   if (e.code === 'VALIDATION_FAILED') return 'Hãy nhập email và mật khẩu hợp lệ.'
   if (e.status >= 500) return 'Máy chủ đang gặp sự cố. Hãy thử lại sau ít phút.'
@@ -34,21 +37,27 @@ export default function LoginScreen() {
   const insets = useSafeAreaInsets()
   const passwordRef = useRef<ComponentRef<typeof TextInput>>(null)
   const [email, setEmail] = useState('')
+  const codeRef = useRef<ComponentRef<typeof TextInput>>(null)
+  const [code, setCode] = useState('')
+  const [factor, setFactor] = useState(false)
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const canSubmit = email.trim() !== '' && password !== ''
+  const canSubmit = email.trim() !== '' && password !== '' && (!factor || code.trim() !== '')
 
   async function submit() {
     if (!canSubmit || loading) return
     setLoading(true)
     setError(null)
     try {
-      await login(email.trim(), password)
+      await login(email.trim(), password, factor ? code.trim() : undefined)
     } catch (e) {
-      setError(loginMessage(e))
+      const failure = toApiError(e)
+      setFactor(['AUTH_MFA_REQUIRED', 'AUTH_MFA_INVALID', 'AUTH_MFA_RATE_LIMITED'].includes(failure.code))
+      setCode('')
+      setError(loginMessage(failure))
       setLoading(false)
     }
     // Đăng nhập xong: route bảo vệ tự chuyển sang tab, màn này bị gỡ nên không cần setLoading(false).
@@ -92,7 +101,7 @@ export default function LoginScreen() {
             <TextInput
               style={styles.input}
               value={email}
-              onChangeText={setEmail}
+              onChangeText={value => { setEmail(value); setFactor(false); setCode('') }}
               placeholder="ten@congty.vn"
               placeholderTextColor={colors.mutedForeground}
               autoCapitalize="none"
@@ -121,7 +130,7 @@ export default function LoginScreen() {
                 autoComplete="current-password"
                 textContentType="password"
                 returnKeyType="go"
-                onSubmitEditing={submit}
+                onSubmitEditing={factor ? () => codeRef.current?.focus() : submit}
                 editable={!loading}
                 accessibilityLabel="Mật khẩu"
               />
@@ -140,6 +149,26 @@ export default function LoginScreen() {
             </View>
           </View>
 
+          {factor && (
+            <View style={styles.field}>
+              <Text style={text.bodyStrong}>Mã xác thực hoặc mã dự phòng</Text>
+              <TextInput
+                ref={codeRef}
+                style={styles.input}
+                value={code}
+                onChangeText={setCode}
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="one-time-code"
+                textContentType="oneTimeCode"
+                accessibilityLabel="Mã xác thực hoặc mã dự phòng"
+                editable={!loading}
+                returnKeyType="go"
+                onSubmitEditing={submit}
+                maxLength={43}
+              />
+            </View>
+          )}
           <Button label="Đăng nhập" onPress={submit} loading={loading} disabled={!canSubmit} />
           {DASHBOARD_ORIGIN ? (
             <View style={styles.accountLinks}>

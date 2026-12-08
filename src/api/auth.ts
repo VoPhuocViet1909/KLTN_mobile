@@ -4,11 +4,11 @@ import { request } from './client'
 import { tokenStore } from './tokenStore'
 
 export const authApi = {
-  login: async (email: string, password: string) =>
+  login: async (email: string, password: string, code?: string) =>
     request<LoginResponse>({
       method: 'POST',
       url: '/auth/login',
-      data: { email, password, deviceName: 'Mobile App', deviceId: await tokenStore.getDeviceId() },
+      data: { email, password, code, deviceName: 'Mobile App', deviceId: await tokenStore.getDeviceId() },
     }),
 
   me: () => request<SessionUser>({ method: 'GET', url: '/auth/me' }),
