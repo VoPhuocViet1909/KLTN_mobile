@@ -45,3 +45,6 @@ example
 # env
 .env
 dist-*/
+
+# Firebase Android app configuration for local push builds.
+google-services.json

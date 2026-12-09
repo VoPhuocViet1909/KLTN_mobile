@@ -1,13 +1,12 @@
 import { useState } from 'react'
-import { Button, StyleSheet, Switch, Text, View } from 'react-native'
+import { StyleSheet, Switch, Text, View } from 'react-native'
 import { useNotificationSettings } from '@/notifications/NotificationProvider'
 import { colors, space, text } from '@/theme/tokens'
 import { Card, SectionTitle } from './ui'
 
-/** Công tắc thông báo cục bộ. Tùy chọn của máy này, không gửi lên config-service. */
+/** Công tắc nhận lời nhắc tư thế theo từng điện thoại. */
 export function NotificationSettings() {
-  const { enabled, permission, ready, setEnabled, debug, sendTest } = useNotificationSettings()
-  const [testResult, setTestResult] = useState('')
+  const { enabled, permission, ready, setEnabled, push } = useNotificationSettings()
   const [busy, setBusy] = useState(false)
 
   async function toggle(on: boolean) {
@@ -42,22 +41,15 @@ export function NotificationSettings() {
           trackColor={{ false: colors.input, true: colors.primary }}
         />
       </View>
-      <Text style={text.caption}>
-        Chỉ nhận được khi ứng dụng đang mở hoặc vừa chuyển sang nền. Tắt hẳn ứng dụng thì không nhận được thông báo.
-      </Text>
-      {__DEV__ ? (
-        <View style={styles.debug}>
-          <Text style={text.bodyStrong}>Chẩn đoán (tạm, chỉ khi dev)</Text>
-          <Text style={text.caption}>Quyền hệ điều hành: {permission}</Text>
-          <Text style={text.caption}>Công tắc: {enabled ? 'BẬT' : 'TẮT'}{ready ? '' : ' (đang tải)'}</Text>
-          <Text style={text.caption}>Số gói status đã nhận: {debug.received}</Text>
-          <Text style={text.caption}>Gói gần nhất: {debug.lastStatus}</Text>
-          <Text style={text.caption}>Quyết định: {debug.lastDecision}</Text>
-          <Text style={text.caption}>Lỗi hiện thông báo: {debug.lastError}</Text>
-          <Button title="Gửi thông báo thử" onPress={() => void sendTest().then(setTestResult)} />
-          {testResult ? <Text style={text.caption}>Kết quả: {testResult}</Text> : null}
-        </View>
+      {push === 'syncing' || push === 'unavailable' ? (
+        <Text style={text.caption} accessibilityLiveRegion="polite">
+          {push === 'syncing'
+            ? 'Đang đồng bộ cài đặt thông báo…'
+            : 'Chưa đồng bộ được cài đặt. Ứng dụng sẽ thử lại khi kết nối được.'}
+        </Text>
       ) : null}
+      {push === 'unconfigured' ? <Text style={text.caption}>Bản cài này chưa được cấu hình nhận push.</Text> : null}
+      {push === 'active' ? <Text style={text.caption}>Điện thoại này đã đăng ký nhận thông báo kể cả khi đóng ứng dụng.</Text> : null}
     </Card>
   )
 }
@@ -65,5 +57,4 @@ export function NotificationSettings() {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48 },
   texts: { flex: 1, gap: 2 },
-  debug: { gap: 2, borderTopWidth: 1, borderTopColor: colors.input, paddingTop: space.sm },
 })
