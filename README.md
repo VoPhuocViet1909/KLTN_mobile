@@ -65,18 +65,12 @@ app tải lại từ trang đầu. Kéo để làm mới sẽ bắt đầu một
 ## Trạng thái trên màn Hôm nay
 
 Màn Hôm nay và Tổ chức cần Desktop App phát `device-state` v1. App hiển thị trạng thái hiệu chỉnh, mất camera và thiếu dữ liệu khi Desktop báo các trạng thái đó.
-Bản tin hết hạn sau tối đa 15 giây. Khi socket mất kết nối, app bỏ trạng thái đã nhận. Trên các bản Desktop chỉ phát `status`,
-thông báo cục bộ vẫn nhận cảnh báo. Hôm nay và Tổ chức cần bản tin quan sát để hiển thị tư thế hiện tại.
+Bản tin hết hạn sau tối đa 15 giây. Khi socket mất kết nối, app bỏ trạng thái đã nhận. Hôm nay và Tổ chức cần bản tin quan sát để hiển thị tư thế hiện tại.
 
 ## Thông báo trên điện thoại
 
-Khi trạng thái **của chính bạn** chuyển sang BAD (Socket.IO `status`), app hiện thông báo cục bộ "Bạn đang <nhãn cảnh báo>"
-bằng `expo-notifications` (chạy được trong Expo Go). Không quá 1 thông báo cho mỗi loại cảnh báo trong 5 phút. Lần đầu vào app có hộp
-thoại giải thích rồi mới xin quyền; công tắc "Thông báo khi ngồi sai" ở tab Cài đặt (tùy chọn của máy này, lưu SecureStore,
-không gửi lên config-service).
-
-**Giới hạn:** chỉ nhận khi app đang mở hoặc vừa chuyển sang nền (hệ điều hành tạm dừng kết nối sau ít phút). **Tắt hẳn app thì không nhận.**
-Push từ server khi app tắt hẳn cần bản build riêng (Expo Go không nhận push từ SDK 53); chưa làm.
+Công tắc **Thông báo khi ngồi sai** trong Cài đặt điều khiển đăng ký push của điện thoại này.
+Một đợt cảnh báo mới của chính chủ có thể tạo lời nhắc khi ứng dụng đang mở, chạy nền hoặc đã đóng. Lời nhắc hết hạn sau 30 giây, tối đa một lần mỗi loại trong 5 phút. Cần bản build native có cấu hình push và Backend bật gửi. Xem [cấu hình và nghiệm thu](docs/mobile-push.md).
 
 Khi gọi API lỗi mạng, đầu màn hình hiện banner "Mất kết nối máy chủ"; app tự hỏi `/health` mỗi 15 giây và tự tắt banner khi có mạng.
 
@@ -109,7 +103,7 @@ node dev/check-org.mjs
 
 Kiểm trích dẫn, lịch sử, đề xuất và gộp cấu hình của Trợ lý sức khỏe: `node --experimental-strip-types dev/check-chat.mjs`.
 
-Kiểm luật debounce thông báo (logic thuần): `node --experimental-strip-types dev/check-notify-rules.mjs`.
+Kiểm chống lặp push khi foreground bằng `node --experimental-strip-types dev/check-notify-rules.mjs`. Xem [cấu hình bản build và ca nghiệm thu điện thoại](docs/mobile-push.md).
 
 Kiểm hồi quy trạng thái quan sát và đăng xuất khi token hết hạn hoặc đang xoay vòng: `node dev/check-mobile-alignment.mjs` (Node 24).
 
@@ -119,7 +113,7 @@ Kiểm hồi quy trạng thái quan sát và đăng xuất khi token hết hạn
 src/app/        route (Expo Router): login, (tabs)/index|history|stats|org|settings, health-chat, member/[userId]
 src/api/        axios client (refresh một lần), tokenStore (SecureStore), auth, stats, alerts, config, org, users
 src/realtime/   socket.io, hooks, ObservationProvider (giữ `device-state` qua các tab)
-src/notifications/  thông báo cục bộ: rules (debounce), prefs (SecureStore), NotificationProvider
+src/notifications/  push theo bản cài: đăng ký, quyền hệ điều hành, chống lặp foreground, tùy chọn SecureStore
 src/lib/        types, errors, labels, time – chép từ GIT_frontend/src/lib (dòng đầu mỗi file ghi nguồn)
 src/components/ Card, Button, StatusBadge, Screen, các trạng thái loading/rỗng/lỗi
 src/theme/      tokens.ts (màu, chữ, khoảng cách)
@@ -133,9 +127,7 @@ File chép từ web ghi nguồn ở dòng đầu (`GIT_frontend`, commit `9d5677
 - Chưa kiểm trên iPhone/Android thật (chỉ kiểm tĩnh, build bundle và gọi API/Socket.IO bằng script).
 - Trợ lý sức khỏe mới thử trên web với dữ liệu giả và Gateway giả; chưa thử bàn phím, nút gọi 115 trên máy thật và chưa gọi backend thật.
 - Giao diện sáng duy nhất (design system chưa có bảng màu tối được nghiệm thu).
-- Push khi app tắt hẳn chưa có (Expo Go từ SDK 53 không nhận push từ server); xem kế hoạch Prompt 4.
 - Chưa kiểm thông báo, chuyển nền/foreground, cỡ chữ lớn trên máy thật.
-- Trong Expo Go trên Android, import `expo-notifications` có thể in cảnh báo về push từ xa; thông báo cục bộ vẫn chạy.
 
 Kiểm số liệu các màn Lịch sử / Thống kê / Cấu hình với backend thật (cần dữ liệu mẫu từ `replay.py`; script lưu rồi khôi phục cấu hình cá nhân):
 

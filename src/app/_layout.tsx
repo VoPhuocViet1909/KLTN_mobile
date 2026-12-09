@@ -18,6 +18,7 @@ import { LoadingState } from '@/components/ui'
 import { space, text } from '@/theme/tokens'
 import { ConnectionBanner } from '@/components/ConnectionBanner'
 import { ApiError } from '@/lib/errors'
+import { NotificationProvider } from '@/notifications/NotificationProvider'
 
 SplashScreen.preventAutoHideAsync()
 
@@ -84,7 +85,9 @@ export default function RootLayout() {
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
           <StatusBar style="dark" />
-          <Routes />
+          <NotificationProvider>
+            <Routes />
+          </NotificationProvider>
         </AuthProvider>
       </QueryClientProvider>
     </SafeAreaProvider>

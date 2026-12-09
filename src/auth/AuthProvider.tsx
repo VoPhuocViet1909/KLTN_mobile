@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { AppState } from 'react-native'
 import { authApi } from '@/api/auth'
 import { onSessionExpired, refreshAccessToken, revokeCurrentSession } from '@/api/client'
+import { retryPendingSignOut } from '@/api/pendingSignOut'
 import { tokenStore } from '@/api/tokenStore'
 import {
   MSG_SESSION_ENDED,
@@ -14,6 +15,7 @@ import {
 } from '@/lib/errors'
 import { connectivity } from '@/lib/connectivity'
 import type { SessionUser } from '@/lib/types'
+import { unregisterBeforeLogout } from '@/notifications/registration'
 import { disconnectRealtime, reconnectIfNeeded } from '@/realtime/socket'
 import { AuthContext, type AuthStatus } from './context'
 
@@ -107,6 +109,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [reset])
 
+  useEffect(() => {
+    const retry = () => {
+      if (AppState.currentState === 'active') retryPendingSignOut()
+    }
+    const app = AppState.addEventListener('change', retry)
+    const network = connectivity.subscribe(() => {
+      if (!connectivity.isOffline()) retry()
+    })
+    const timer = setInterval(retry, 30_000)
+    retry()
+    return () => {
+      app.remove()
+      network()
+      clearInterval(timer)
+    }
+  }, [])
+
   // Về foreground: nối lại Socket.IO nếu bị cắt khi app ở nền.
   useEffect(() => {
     if (status !== 'authenticated') return
@@ -130,8 +149,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(async () => {
     setNotice(null)
     disconnectRealtime()
+    let unregistered = false
     try {
-      await revokeCurrentSession()
+      await unregisterBeforeLogout()
+      unregistered = true
+    } catch {
+      // Khi máy chủ nhận logout, kiểm tra sid cũng chặn push của phiên này.
+    }
+    try {
+      await revokeCurrentSession(!unregistered)
     } catch {
       /* vẫn đăng xuất phía máy */
     }

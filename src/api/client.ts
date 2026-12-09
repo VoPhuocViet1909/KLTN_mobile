@@ -5,6 +5,7 @@ import { connectivity } from '@/lib/connectivity'
 import { MSG_ORG_INACTIVE, MSG_SESSION_ENDED, ORGANIZATION_INACTIVE, toApiError } from '@/lib/errors'
 import type { TokenPair } from '@/lib/types'
 import { API_BASE } from './env'
+import { rememberSignOut } from './pendingSignOut'
 import { tokenStore } from './tokenStore'
 
 export const api = create({ baseURL: API_BASE, timeout: 15_000 })
@@ -97,7 +98,7 @@ function rotateAccessToken(): Promise<string> {
 }
 
 // Logout cần gửi token mới nhất sau khi lượt refresh đang chạy kết thúc.
-export function revokeCurrentSession(): Promise<void> {
+export function revokeCurrentSession(retryOffline = false): Promise<void> {
   signingOut ??= (async () => {
     try {
       await refreshing
@@ -105,7 +106,17 @@ export function revokeCurrentSession(): Promise<void> {
       // Sau lỗi tạm thời vẫn có thể còn token để thu hồi.
     }
     const refreshToken = tokenStore.getRefreshToken()
-    if (refreshToken) await request<void>({ method: 'POST', url: LOGOUT_PATH, data: { refreshToken } })
+    if (!refreshToken) return
+    try {
+      await request<void>({ method: 'POST', url: LOGOUT_PATH, timeout: 4000, data: { refreshToken } })
+    } catch (error) {
+      const failure = toApiError(error)
+      const latest = tokenStore.getRefreshToken()
+      if (retryOffline && latest && (failure.status === 0 || failure.status === 429 || failure.status >= 500)) {
+        await rememberSignOut(latest)
+      }
+      throw error
+    }
   })().finally(async () => {
     await tokenStore.clear()
     signingOut = null
