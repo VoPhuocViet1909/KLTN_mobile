@@ -1,6 +1,6 @@
 # Nghiệm thu lời nhắc tư thế trên điện thoại
 
-Ứng dụng đăng ký bằng UUID của bản cài và phiên đăng nhập đang hoạt động. Cài đặt thuộc riêng từng điện thoại. Chuyển tài khoản đồng bộ lại cả khi công tắc tắt. Khi người dùng đổi quyền hoặc token, ứng dụng cập nhật đăng ký. Nếu logout khi mất mạng, ứng dụng thu hồi phiên khi chạy lại với kết nối. Trong thời gian chờ đồng bộ, máy chủ có thể vẫn gửi lời nhắc chung.
+Ứng dụng đăng ký bằng UUID của bản cài và phiên đăng nhập đang hoạt động. Cài đặt thuộc riêng từng điện thoại. Khi chuyển tài khoản, ứng dụng gỡ đăng ký cũ trước khi xin token Expo cho tài khoản mới, kể cả khi công tắc tắt. Khi người dùng đổi quyền hoặc token, ứng dụng cập nhật đăng ký. Nếu logout khi mất mạng, ứng dụng thu hồi phiên khi chạy lại với kết nối. Trong thời gian chờ đồng bộ, máy chủ có thể vẫn gửi lời nhắc chung.
 
 Ứng dụng dùng cùng thông báo push khi đang mở, ở nền và đã đóng. Socket.IO có nhiệm vụ cập nhật trạng thái trên giao diện. Push mới hết hạn 30 giây sau thời điểm Desktop phát sinh cảnh báo. Giới hạn gửi là một lần cho mỗi loại trong 5 phút. Màn hình khóa chỉ hiện “Đến lúc kiểm tra tư thế”. Fast Refresh, Expo Go hoặc bundle export không chứng minh luồng hệ điều hành.
 

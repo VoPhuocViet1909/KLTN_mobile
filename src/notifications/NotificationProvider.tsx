@@ -7,7 +7,7 @@ import { tokenStore } from '@/api/tokenStore'
 import { useAuth } from '@/auth/context'
 import { connectivity } from '@/lib/connectivity'
 import { loadPrefs, saveAsked, saveEnabled } from './prefs'
-import { foregroundPush, syncRegistration } from './registration'
+import { foregroundPush, prepareRegistration, syncRegistration } from './registration'
 
 const CHANNEL_ID = 'posture-alerts'
 const PROJECT_ID = process.env.EXPO_PUBLIC_EXPO_PROJECT_ID
@@ -138,6 +138,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!userId || !ready) return
+    const owner = userId
     const generation = tokenStore.getSessionGeneration()
     let cancelled = false
     let sequence = 0
@@ -156,6 +157,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         const wantsPush = enabled && grant === 'granted'
         if (!wantsPush) foregroundPush.bind(null)
         setPush('syncing')
+        if (!(await prepareRegistration(generation, owner, current))) return
         if (wantsPush && PROJECT_ID) await ensureChannel()
         if (!current()) return
 

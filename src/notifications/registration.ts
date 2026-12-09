@@ -5,6 +5,7 @@ import { tokenStore } from '@/api/tokenStore'
 import { createForegroundGuard } from './rules'
 
 const INSTALLATION_KEY = 'kltn.notify.installation'
+const OWNER_KEY = 'kltn.notify.owner'
 const timeout = 4000
 let installation: Promise<string> | undefined
 let writes: Promise<unknown> = Promise.resolve()
@@ -32,20 +33,42 @@ function serialize<T>(action: () => Promise<T>) {
   return next
 }
 
+function canSync(generation: number, current: () => boolean) {
+  return current() && tokenStore.getSessionGeneration() === generation && signingOutGeneration !== generation
+}
+
+function putRegistration(url: string, token: string | null) {
+  return request<{ enabled: boolean; bindingId: string }>({
+    method: 'PUT',
+    url,
+    timeout,
+    data: { enabled: token !== null, expoPushToken: token },
+  })
+}
+
+/** Clear the previous owner even if this user cannot obtain an Expo token yet. */
+export function prepareRegistration(generation: number, owner: string, current: () => boolean) {
+  return serialize(async () => {
+    if (!canSync(generation, current)) return false
+    const previous = await SecureStore.getItemAsync(OWNER_KEY)
+    if (previous === owner) return canSync(generation, current)
+    const url = await installationPath()
+    if (!canSync(generation, current)) return false
+    foregroundPush.bind(null)
+    await putRegistration(url, null)
+    if (!canSync(generation, current)) return false
+    await SecureStore.setItemAsync(OWNER_KEY, owner)
+    return canSync(generation, current)
+  })
+}
+
 export function syncRegistration(generation: number, token: string | null, current: () => boolean) {
   return serialize(async () => {
-    const isCurrent = () => current() && tokenStore.getSessionGeneration() === generation
-      && signingOutGeneration !== generation
-    if (!isCurrent()) return
+    if (!canSync(generation, current)) return
     const url = await installationPath()
-    if (!isCurrent()) return
-    const binding = await request<{ enabled: boolean; bindingId: string }>({
-      method: 'PUT',
-      url,
-      timeout,
-      data: { enabled: token !== null, expoPushToken: token },
-    })
-    if (!isCurrent()) return
+    if (!canSync(generation, current)) return
+    const binding = await putRegistration(url, token)
+    if (!canSync(generation, current)) return
     foregroundPush.bind(binding.enabled ? binding.bindingId : null)
     return binding
   })
