@@ -8,6 +8,8 @@ import { msUntilNextVnDay, vnToday } from '../src/lib/time.ts'
 import { canGoEarlier, canGoLater, defaultReportWeek, formatWeekRange, oldestReportWeek, shiftWeek, vnWeekStart } from '../src/lib/week.ts'
 import { badRatioText, hiddenMessage, reportHidden, rowLabel, suppressedHealthMessage } from '../src/lib/departmentReport.ts'
 import { uniqueHistoryRows } from '../src/lib/historyRows.ts'
+import { POSTURE_CLASSES } from '../src/lib/postureClass.ts'
+import { CLASS_TIP, postureFigure } from '../src/lib/postureFigure.ts'
 import { currentObservations, latestObservationByUser, newerObservation, validObservation } from '../src/realtime/observation.ts'
 
 const observedAt = '2026-11-26T03:00:00.000Z'
@@ -35,6 +37,20 @@ const updated = { ...alert, endedAt: '2026-11-26T03:01:00.000Z' }
 const otherType = { ...alert, alertType: 'TOO_CLOSE' }
 assert.deepEqual(uniqueHistoryRows([{ items: [alert] }, { items: [updated, otherType] }]), [updated, otherType])
 console.log('PASS trang cảnh báo chồng nhau không tạo dòng trùng')
+
+for (const posture of POSTURE_CLASSES) {
+  const shapes = postureFigure(posture)
+  assert.ok(shapes.length > 20 && CLASS_TIP[posture], posture)
+  for (const s of shapes) {
+    for (const [k, v] of Object.entries(s)) if (typeof v === 'number') assert.ok(Number.isFinite(v), `${posture} ${s.kind}.${k}`)
+    if (s.kind === 'path') assert.doesNotMatch(s.d, /NaN|Infinity/, posture)
+  }
+  const warn = shapes.filter((s) => s.role === 'warn').length
+  assert.equal(warn > 0, posture !== 'GOOD', `${posture}: chỉ lớp xấu mới tô đỏ`)
+}
+assert.ok(postureFigure('SLOUCH').some((s) => s.kind === 'path' && s.width && s.role === 'warn'), 'gù lưng tô đỏ thân')
+assert.ok(!postureFigure('FORWARD_HEAD').some((s) => s.kind === 'path' && s.width && s.role === 'warn'), 'đầu đưa trước không tô thân')
+console.log('PASS hình người nộm: đủ 6 lớp, tọa độ hợp lệ, tô đỏ đúng phần lỗi')
 // Tuần báo cáo phòng ban: thứ Hai 00:00 giờ Việt Nam (UTC+7)
 assert.equal(vnWeekStart(new Date('2026-11-28T05:00:00Z')), '2026-11-23') // Thứ Bảy 28/11 -> Thứ Hai 23/11
 assert.equal(vnWeekStart(new Date('2026-11-22T16:59:59Z')), '2026-11-16') // Chủ Nhật 23:59:59 VN vẫn là tuần 16/11
