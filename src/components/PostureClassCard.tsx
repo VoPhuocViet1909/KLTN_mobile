@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { useMyPostureClasses } from '@/api/stats'
+import { PostureGuide } from '@/components/PostureFigure'
 import { Card, EmptyState, ErrorState, LoadingState, SectionTitle, Segmented } from '@/components/ui'
 import {
   CLASS_COLOR, CLASS_LABEL, chartRows, classCoverage, classShares, STACK_ORDER, topBadClass, type ClassPoint,
@@ -51,6 +52,7 @@ export function PostureClassCard() {
   const shares = d ? classShares(d.totals).filter((r) => r.seconds > 0) : []
   const top = d ? topBadClass(d.totals) : null
   const coverage = d ? classCoverage(d) : 0
+  const bad = shares.filter((r) => r.posture !== 'GOOD').map((r) => r.posture)
 
   return (
     <>
@@ -95,6 +97,7 @@ export function PostureClassCard() {
                 Lớp tư thế có cho {Math.round(coverage * 100)}% thời gian có mặt; phần còn lại đến từ Desktop App hoặc model cũ chưa gửi lớp.
               </Text>
             ) : null}
+            <PostureGuide bad={bad} />
           </>
         )}
       </Card>
