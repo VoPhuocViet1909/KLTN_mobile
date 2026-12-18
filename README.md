@@ -30,6 +30,33 @@ Trong `GIT_backend/DoAnTotNghiep_BE`: `docker compose up -d` (Gateway ở cổng
 backend để có tài khoản thử; **email và mật khẩu demo nằm ở `AUTH_SEED_DEMO_EMAIL` / `AUTH_SEED_DEMO_PASSWORD` trong file
 `.env` của backend** (không commit, không ghi ở đây).
 
+## Bản cài Android (APK) dùng backend đã deploy
+
+Bản này không cần laptop, không cần cùng Wi-Fi: app gọi thẳng backend đã deploy.
+
+| | Địa chỉ |
+| --- | --- |
+| Gateway (REST + Socket.IO) | `https://d35h7zkktdd9co.cloudfront.net` |
+| Dashboard (tạo tài khoản, quên mật khẩu) | `https://kltn-dashboard.vercel.app` |
+
+Hai địa chỉ nằm trong profile `preview` của `eas.json` (mục `env`), vì EAS không tải `.env` lên máy build.
+Phiên bản đặt tay trong `app.json` (`expo.version`, `android.versionCode`; `eas.json` dùng `appVersionSource: "local"`):
+mỗi lần phát bản mới thì tăng `version` và `versionCode`.
+
+**Build lại** (cần đăng nhập Expo: `npx eas-cli@latest login`):
+```
+npx eas-cli@latest build -p android --profile preview
+```
+Build chạy trên máy chủ Expo; xong sẽ có link tải APK trên expo.dev.
+
+**Cài lên điện thoại Android:**
+1. Mở link tải APK trên điện thoại (hoặc chép file `.apk` vào máy).
+2. Khi Android hỏi, cho phép trình duyệt/trình quản lý file **cài ứng dụng không rõ nguồn gốc**
+   (Cài đặt → Ứng dụng → Truy cập đặc biệt → Cài ứng dụng không rõ nguồn gốc).
+3. Mở file APK, bấm Cài đặt. Bản mới có `versionCode` lớn hơn sẽ cài đè, giữ phiên đăng nhập.
+
+Muốn chạy với backend local thì vẫn dùng Expo Go như mục trên.
+
 ## Màn hình hiện có
 
 | Tab | Trạng thái |
