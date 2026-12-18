@@ -2,7 +2,7 @@
   "expo": {
     "name": "KLTN Tư thế",
     "slug": "kltn-mobile",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "kltn",
@@ -19,7 +19,8 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "vn.kltn.posture"
+      "package": "vn.kltn.posture",
+      "versionCode": 2
     },
     "plugins": [
       "expo-router",
